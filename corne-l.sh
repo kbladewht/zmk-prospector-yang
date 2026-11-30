@@ -46,9 +46,14 @@ fi
 restore_ws_rgb() {
   python "$repo/scripts/patch-zmk-rgb.py" restore "$workspace/zmk/app"
 }
+restore_ws_split() {
+  python "$repo/scripts/patch-zmk-split-reset.py" restore "$workspace"
+}
 restore_ws_rgb
+restore_ws_split
 python "$repo/scripts/patch-zmk-rgb.py" apply "$workspace/zmk/app"
-trap 'restore_ws_rgb; restore_ws_corne' EXIT
+python "$repo/scripts/patch-zmk-split-reset.py" apply "$workspace"
+trap 'restore_ws_rgb; restore_ws_split; restore_ws_corne' EXIT
 
 echo "Building: board=$board shield=$shield (ported from golden source)"
 echo "Board/shield source: $repo"
@@ -63,6 +68,7 @@ command=(west build -p always -s "$workspace/zmk/app" -d "$build_dir"
 cd -- "$workspace"
 "${command[@]}"
 restore_ws_rgb
+restore_ws_split
 restore_ws_corne
 trap - EXIT
 
