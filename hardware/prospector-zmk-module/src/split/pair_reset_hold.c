@@ -43,9 +43,10 @@ K_WORK_DELAYABLE_DEFINE(prospector_pair_reset_reboot, prospector_pair_reset_rebo
 
 static void prospector_pair_reset_finalize_work(struct k_work *work) {
     ARG_UNUSED(work);
-    /* Peripheral side: forget its bond with the central, then reboot. */
+    /* Peripheral side: full wipe, same as the most thorough factory reset. */
     bt_unpair(BT_ID_DEFAULT, NULL);
-    k_work_schedule(&prospector_pair_reset_reboot, K_MSEC(PAIR_RESET_FINALIZE_DELAY_MS));
+    zmk_settings_erase();
+    k_work_schedule(&prospector_pair_reset_reboot, K_MSEC(PAIR_RESET_REBOOT_DELAY_MS));
 }
 
 K_WORK_DELAYABLE_DEFINE(prospector_pair_reset_finalize, prospector_pair_reset_finalize_work);
@@ -106,9 +107,10 @@ static int prospector_pair_reset_event_listener(const zmk_event_t *eh) {
     }
 
 #if IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
-    /* Central side: forget the peripheral address/bond it stored. */
-    zmk_ble_clear_split_peripheral_bonds();
-    k_work_schedule(&prospector_pair_reset_reboot, K_MSEC(PAIR_RESET_FINALIZE_DELAY_MS));
+    /* Central side: full wipe too, including host profiles and split bonds. */
+    bt_unpair(BT_ID_DEFAULT, NULL);
+    zmk_settings_erase();
+    k_work_schedule(&prospector_pair_reset_reboot, K_MSEC(PAIR_RESET_REBOOT_DELAY_MS));
 #endif
     return ZMK_EV_EVENT_HANDLED;
 }
