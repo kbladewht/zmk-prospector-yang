@@ -13,7 +13,7 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 #if IS_ENABLED(CONFIG_PROSPECTOR_PAIR_RESET_HOLD)
 
-#define PAIR_RESET_HOLD_MS 3000
+#define PAIR_RESET_HOLD_MS 5000
 #define PAIR_RESET_FINALIZE_DELAY_MS 1000
 /* Right local (0,0) is the top-right key; with col-offset = 7 it maps to
  * logical position 13 (row 0, column 13). */
