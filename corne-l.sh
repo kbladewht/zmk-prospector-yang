@@ -24,8 +24,24 @@ else
 fi
 
 board="nice_nano_k"
-shield="corne_left_custom"
+shield="corne_left"
 build_dir="$workspace/build-corne-left"
+
+# The workspace ZMK app ships its own corne shield with the same name, which
+# would override the ported one during shield discovery. Hide it for this build.
+ws_corne="$workspace/zmk/app/boards/shields/corne"
+ws_corne_bak="$workspace/zmk/app/boards/corne.__corne_l_disabled"
+restore_ws_corne() {
+  if [[ -d $ws_corne_bak ]]; then
+    rm -rf -- "$ws_corne"
+    mv -- "$ws_corne_bak" "$ws_corne"
+  fi
+}
+if [[ -d $ws_corne ]]; then
+  restore_ws_corne
+  trap restore_ws_corne EXIT
+  mv -- "$ws_corne" "$ws_corne_bak"
+fi
 
 echo "Building: board=$board shield=$shield (ported from golden source)"
 echo "Board/shield source: $repo"
@@ -39,6 +55,8 @@ command=(west build -p always -s "$workspace/zmk/app" -d "$build_dir"
   "-DZMK_EXTRA_MODULES=$module_cmake;$repo_cmake")
 cd -- "$workspace"
 "${command[@]}"
+restore_ws_corne
+trap - EXIT
 
 SRC_FILE="$build_dir/zephyr/zmk.uf2"
 FILE_SUFFIX="corne_left"
