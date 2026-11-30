@@ -1,8 +1,6 @@
-"""Temporary ZMK + BLE-management patches applied at build time:
-
-1. "Reset Split Connection" clears only the central<->peripheral bond/address,
-   leaving host HID profiles intact.
-2. "Reset all settings" also clears all host HID profile bonds.
+"""Temporary ZMK + BLE-management patch applied at build time: make "Reset
+Split Connection" clear only the central<->peripheral bond/address, leaving
+host HID profiles intact.
 
 Patched files are restored after the build by corne-l.sh.
 """
@@ -94,47 +92,6 @@ void zmk_ble_clear_split_peripheral_bonds(void);
 #endif
 #else""",
         "CORNE_L_SPLIT_RESET",
-    )
-
-    # 4) Make "Reset all settings" clear all host HID profile bonds too.
-    replace(
-        app / "src/studio/core_subsystem.c",
-        """#include <pb_encode.h>
-#include <zmk/studio/core.h>
-#include <zmk/studio/rpc.h>""",
-        """#include <pb_encode.h>
-#include <zmk/ble.h>
-#include <zmk/studio/core.h>
-#include <zmk/studio/rpc.h>""",
-        "CORNE_L_RESET_CLEARS_BLE_BONDS",
-    )
-    replace(
-        app / "src/studio/core_subsystem.c",
-        """    ZMK_RPC_SUBSYSTEM_SETTINGS_RESET_FOREACH(sub) {
-        int ret = sub->callback();
-        if (ret < 0) {
-            LOG_ERR("Failed to reset settings: %d", ret);
-            return CORE_RESPONSE(reset_settings, false);
-        }
-    }
-
-    return CORE_RESPONSE(reset_settings, true);""",
-        """    ZMK_RPC_SUBSYSTEM_SETTINGS_RESET_FOREACH(sub) {
-        int ret = sub->callback();
-        if (ret < 0) {
-            LOG_ERR("Failed to reset settings: %d", ret);
-            return CORE_RESPONSE(reset_settings, false);
-        }
-    }
-
-#if IS_ENABLED(CONFIG_ZMK_BLE)
-    // CORNE_L_RESET_CLEARS_BLE_BONDS: "Reset all settings" should also forget
-    // every host HID profile, not just registered settings subsystems.
-    zmk_ble_clear_all_bonds();
-#endif
-
-    return CORE_RESPONSE(reset_settings, true);""",
-        "CORNE_L_RESET_CLEARS_BLE_BONDS",
     )
 
 

@@ -5,6 +5,11 @@ cmake_minimum_required(VERSION 3.20.0)
 zephyr_include_directories(include)
 zephyr_include_directories(${APPLICATION_SOURCE_DIR}/include)
 
+# Make Studio "Reset all settings" forget every host HID profile bond.
+if(CONFIG_ZMK_STUDIO AND CONFIG_ZMK_BLE)
+        target_sources(app PRIVATE src/studio/prospector_settings_reset.c)
+endif()
+
 # Add status advertisement support - EXACTLY like rgbled-widget
 # if(CONFIG_ZMK_STATUS_ADVERTISEMENT)
 #         target_sources(app PRIVATE src/status_advertisement.c)
