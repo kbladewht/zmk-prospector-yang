@@ -2,6 +2,15 @@ config PROSPECTOR_LAYER_ROLLER_ALL_CAPS
     bool "Convert layer names to all caps"
     default n
 
+config PROSPECTOR_PAIR_RESET_HOLD
+    bool "Hold right-half 0,0 for 3s to clear split pairing"
+    default y
+    depends on ZMK_SPLIT && ZMK_SPLIT_RELAY_EVENT && ZMK_BLE
+    help
+      On the peripheral half, holding matrix position 0,0 for three seconds
+      clears that half's BLE bond and asks the central half to forget the
+      split peripheral bond too. Both halves reboot afterwards.
+
 config PROSPECTOR_ROTATE_DISPLAY_180
     bool "Rotate the display 180 degrees"
     default n

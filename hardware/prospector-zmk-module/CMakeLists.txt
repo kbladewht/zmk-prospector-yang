@@ -10,6 +10,11 @@ if(CONFIG_ZMK_STUDIO AND CONFIG_ZMK_BLE)
         target_sources(app PRIVATE src/studio/prospector_settings_reset.c)
 endif()
 
+# Hold right-half 0,0 for 3s to clear the split BLE pairing.
+if(CONFIG_PROSPECTOR_PAIR_RESET_HOLD)
+        target_sources(app PRIVATE src/split/pair_reset_hold.c)
+endif()
+
 # Add status advertisement support - EXACTLY like rgbled-widget
 # if(CONFIG_ZMK_STATUS_ADVERTISEMENT)
 #         target_sources(app PRIVATE src/status_advertisement.c)
