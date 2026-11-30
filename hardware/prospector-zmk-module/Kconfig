@@ -9,7 +9,8 @@ config PROSPECTOR_PAIR_RESET_HOLD
     help
       On the peripheral half, holding local (0,0) for five seconds puts the
       peripheral into bootloader mode. Holding local (0,1) for five seconds
-      clears the split BLE bond on both halves and reboots them.
+      fully erases persisted settings and BLE bonds on both halves, then
+      reboots them.
 
 config PROSPECTOR_ROTATE_DISPLAY_180
     bool "Rotate the display 180 degrees"
