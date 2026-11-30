@@ -6,13 +6,20 @@
 
 #include "corne.dtsi"
 
-// &default_transform {
-//     col-offset = <6>;
-// };
+/* Right half must shift its local columns into the right half of the
+ * 14-column keymap. Without this, right K maps to left D. */
+&default_transform {
+    col-offset = <6>;
+};
 
-// &five_column_transform {
-//     col-offset = <6>;
-// };
+&five_column_transform {
+    col-offset = <5>;
+};
+
+&seven_column_transform {
+    col-offset = <7>;
+};
+
 #include <dt-bindings/zmk/hid_indicators.h>
 &kscan0 {
      diode-direction = "row2col";
