@@ -3,14 +3,15 @@ config PROSPECTOR_LAYER_ROLLER_ALL_CAPS
     default n
 
 config PROSPECTOR_PAIR_RESET_HOLD
-    bool "Right-half 5s hold: 0,0 DFU / 0,1 clear split pairing"
+    bool "5s hold on each half: 0,0 DFU / 0,1 clear local settings"
     default y
-    depends on ZMK_SPLIT && ZMK_SPLIT_RELAY_EVENT && ZMK_BLE
+    depends on ZMK_SPLIT && ZMK_BLE
     help
-      On the peripheral half, holding local (0,0) for five seconds puts the
-      peripheral into bootloader mode. Holding local (0,1) for five seconds
-      fully erases persisted settings and BLE bonds on both halves, then
-      reboots them.
+      On each half, holding its own local (0,0) for five seconds puts that
+      half into bootloader mode. Holding its own local (0,1) for five seconds
+      fully erases that half's persisted settings and BLE bonds, then reboots
+      it. The other half is not notified; clear both halves independently to
+      re-pair without a host computer.
 
 config PROSPECTOR_ROTATE_DISPLAY_180
     bool "Rotate the display 180 degrees"
