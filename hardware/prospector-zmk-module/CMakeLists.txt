@@ -10,7 +10,7 @@ if(CONFIG_ZMK_STUDIO AND CONFIG_ZMK_BLE)
         target_sources(app PRIVATE src/studio/prospector_settings_reset.c)
 endif()
 
-# Hold right-half 0,0 for 5s to clear split pairing / combo to DFU.
+# Hold right-half 0,0 for 5s to enter DFU / 0,1 for 5s to clear split pairing.
 if(CONFIG_PROSPECTOR_PAIR_RESET_HOLD)
         target_sources(app PRIVATE src/split/pair_reset_hold.c)
 endif()

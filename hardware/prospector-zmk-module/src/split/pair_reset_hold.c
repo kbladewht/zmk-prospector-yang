@@ -10,19 +10,17 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zmk/ble.h>
 #include <zmk/event_manager.h>
 #include <zmk/events/position_state_changed.h>
+#include <zmk/settings.h>
 
 #if IS_ENABLED(CONFIG_PROSPECTOR_PAIR_RESET_HOLD)
 
 #define PAIR_RESET_HOLD_MS 5000
 #define PAIR_RESET_FINALIZE_DELAY_MS 1000
+#define PAIR_RESET_REBOOT_DELAY_MS 100
 /* Right local (0,0) is the top-right key; with col-offset = 7 it maps to
- * logical position 13 (row 0, column 13). */
-#define PAIR_RESET_POSITION 13
-
-/* Top-right key plus the second-to-last key of the right top row:
- * local (0,0) -> 13, local (0,5) -> 8. */
-#define DFU_COMBO_PRIMARY_POSITION 13
-#define DFU_COMBO_SECONDARY_POSITION 8
+ * logical position 13. Right local (0,1) maps to logical position 12. */
+#define DFU_HOLD_POSITION 13
+#define PAIR_RESET_POSITION 12
 
 struct prospector_pair_reset_event {
     uint8_t source;
@@ -53,9 +51,6 @@ static void prospector_pair_reset_finalize_work(struct k_work *work) {
 K_WORK_DELAYABLE_DEFINE(prospector_pair_reset_finalize, prospector_pair_reset_finalize_work);
 
 #if !IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
-static bool dfu_combo_primary_down;
-static bool dfu_combo_secondary_down;
-
 static void prospector_dfu_hold_work(struct k_work *work) {
     ARG_UNUSED(work);
     bootmode_set(BOOT_MODE_TYPE_BOOTLOADER);
@@ -81,22 +76,14 @@ static int prospector_pair_reset_position_listener(const zmk_event_t *eh) {
         return ZMK_EV_EVENT_BUBBLE;
     }
 
-    if (ev->position == DFU_COMBO_PRIMARY_POSITION) {
-        dfu_combo_primary_down = ev->state;
-    } else if (ev->position == DFU_COMBO_SECONDARY_POSITION) {
-        dfu_combo_secondary_down = ev->state;
-    } else {
+    if (ev->position == DFU_HOLD_POSITION) {
+        if (ev->state) {
+            k_work_schedule(&prospector_dfu_hold, K_MSEC(PAIR_RESET_HOLD_MS));
+        } else {
+            k_work_cancel_delayable(&prospector_dfu_hold);
+        }
         return ZMK_EV_EVENT_BUBBLE;
     }
-
-    if (dfu_combo_primary_down && dfu_combo_secondary_down) {
-        /* Two-key DFU combo takes priority over the single-key pair reset. */
-        k_work_cancel_delayable(&prospector_pair_reset_hold);
-        k_work_schedule(&prospector_dfu_hold, K_MSEC(PAIR_RESET_HOLD_MS));
-        return ZMK_EV_EVENT_BUBBLE;
-    }
-
-    k_work_cancel_delayable(&prospector_dfu_hold);
 
     if (ev->position == PAIR_RESET_POSITION) {
         if (ev->state) {

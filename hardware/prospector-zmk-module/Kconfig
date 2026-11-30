@@ -3,15 +3,13 @@ config PROSPECTOR_LAYER_ROLLER_ALL_CAPS
     default n
 
 config PROSPECTOR_PAIR_RESET_HOLD
-    bool "Hold right-half 0,0 for 5s to clear split pairing / DFU combo"
+    bool "Right-half 5s hold: 0,0 DFU / 0,1 clear split pairing"
     default y
     depends on ZMK_SPLIT && ZMK_SPLIT_RELAY_EVENT && ZMK_BLE
     help
-      On the peripheral half, holding the top-right key for five seconds
-      clears that half's BLE bond and asks the central half to forget the
-      split peripheral bond too. Both halves reboot afterwards. Holding
-      the top-right key together with the second-to-last key of the right
-      top row for five seconds puts the peripheral into bootloader mode.
+      On the peripheral half, holding local (0,0) for five seconds puts the
+      peripheral into bootloader mode. Holding local (0,1) for five seconds
+      clears the split BLE bond on both halves and reboots them.
 
 config PROSPECTOR_ROTATE_DISPLAY_180
     bool "Rotate the display 180 degrees"
