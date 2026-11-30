@@ -91,23 +91,12 @@ zephyr_udc0: &usbd {
         sd_partition: partition@0 {
             reg = <0x00000000 0x00001000>;//System reserved
         };
-        // qmkcode_partition: partition@1000 {
-        //     reg = <0x00001000 0x00017000>;//92K （4k-96KB）
-        // };
         code_partition: partition@1000 {
-            reg = <0x00001000 0x00065000>; //396K (4k-400k)
+            reg = <0x00001000 0x0006b000>; //428K (4k-432k)
         };
 
-        // code_partition: partition@18000 {
-        //     reg = <0x00018000 0x0004e000>; //396K (96K-400k)
-        // };
-
-        storage_partition: partition@66000 {
-            reg = <0x00066000 0x00006000>;//24K (408K-432K)
-        };
-
-        qmk_eeprom_partition: partition@6c000 {
-            reg = <0x0006c000 0x00008000>;//(432K-456k)
+        storage_partition: partition@6c000 {
+            reg = <0x0006c000 0x00008000>;//32K (432k-464k)
         };
 
         boot_partition: partition@74000 {//464k-512k 48k
