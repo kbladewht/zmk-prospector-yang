@@ -14,8 +14,9 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 #define PAIR_RESET_HOLD_MS 3000
 #define PAIR_RESET_FINALIZE_DELAY_MS 1000
-/* Right local (0,0) maps to logical position 7 with col-offset = 7. */
-#define PAIR_RESET_POSITION 7
+/* Right local (0,0) is the top-right key; with col-offset = 7 it maps to
+ * logical position 13 (row 0, column 13). */
+#define PAIR_RESET_POSITION 13
 
 struct prospector_pair_reset_event {
     uint8_t source;
