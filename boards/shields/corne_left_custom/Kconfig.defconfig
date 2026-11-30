@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: MIT
+
+if SHIELD_CORNE_LEFT_CUSTOM
+
+config ZMK_KEYBOARD_NAME
+    default "WCorneBLE"
+
+config ZMK_SPLIT
+    default y
+
+config ZMK_SPLIT_ROLE_CENTRAL
+    default y
+
+endif
