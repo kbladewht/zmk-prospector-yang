@@ -6,10 +6,17 @@
 
 #include "corne.dtsi"
 // #include <dt-bindings/zmk/hid_indicators.h>
+/* This build is a split-central receiver, not a physical keyboard half.
+ * Remove the inherited local kscan so floating GPIOs cannot synthesize key
+ * presses (for example, the 5s DFU hold on position 0). */
 &kscan0 {
-    diode-direction = "row2col";
-    row-gpios = <&gpio0 17 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>;
-    col-gpios = <&gpio0 11 GPIO_ACTIVE_HIGH>;
+    status = "disabled";
+};
+
+/ {
+    chosen {
+        /delete-property/ zmk,kscan;
+    };
 };
 / {
     lfclk: lfclk {
