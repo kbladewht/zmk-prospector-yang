@@ -5,7 +5,7 @@
  *
  * Thread-Safe Brightness Control for Prospector v2.0
  *
- * This file only owns the APDS9960 I2C helpers and the auto-brightness
+ * This file only owns the APDS9960/APDS9930 I2C helpers and the auto-brightness
  * enable flag. Both the sensor poll and the PWM write happen on the display
  * thread (custom_status_screen.c) - never from a work queue.
  */
@@ -64,20 +64,29 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #define APDS9960_ID_2           0x9C
 #define APDS9960_ID_3           0xA8
 #define APDS9960_ID_4           0x9E
+#define APDS9930_ID             0x39
 
-// APDS9960 ALS Gain values
+// The gain register values share the same encoding, but their gains differ.
 #define APDS9960_AGAIN_1X       0x00
 #define APDS9960_AGAIN_4X       0x01
 #define APDS9960_AGAIN_16X      0x02
 #define APDS9960_AGAIN_64X      0x03
+#define APDS9930_AGAIN_8X       0x01
 
 // Default ADC integration time (219 = ~103ms)
 #define APDS9960_DEFAULT_ATIME  219
+
+enum ambient_light_sensor_type {
+    AMBIENT_LIGHT_SENSOR_NONE,
+    AMBIENT_LIGHT_SENSOR_APDS9960,
+    AMBIENT_LIGHT_SENSOR_APDS9930,
+};
 
 // Sensor state
 static const struct device *i2c_dev = NULL;
 static bool sensor_available = false;
 static bool auto_brightness_enabled = true;
+static enum ambient_light_sensor_type sensor_type = AMBIENT_LIGHT_SENSOR_NONE;
 
 // I2C Helper functions
 static int apds9960_read_reg(uint8_t reg, uint8_t *val) {
@@ -100,7 +109,7 @@ static int apds9960_read_word(uint8_t reg, uint16_t *val) {
     return ret;
 }
 
-// Initialize APDS9960 for ALS-only operation (no interrupt)
+// Initialize APDS9960 or APDS9930 for ALS-only operation (no interrupt)
 static int apds9960_init_als(void) {
     uint8_t chip_id;
     int ret;
@@ -108,17 +117,21 @@ static int apds9960_init_als(void) {
     // Check chip ID
     ret = apds9960_read_reg(APDS9960_ID_REG, &chip_id);
     if (ret < 0) {
-        LOG_ERR("Failed to read APDS9960 ID: %d", ret);
+        LOG_ERR("Failed to read ambient light sensor ID: %d", ret);
         return ret;
     }
 
-    if (chip_id != APDS9960_ID_1 && chip_id != APDS9960_ID_2 &&
-        chip_id != APDS9960_ID_3 && chip_id != APDS9960_ID_4) {
-        LOG_ERR("Invalid APDS9960 chip ID: 0x%02X", chip_id);
+    if (chip_id == APDS9930_ID) {
+        sensor_type = AMBIENT_LIGHT_SENSOR_APDS9930;
+        LOG_INF("✅ APDS9930 detected (ID: 0x%02X)", chip_id);
+    } else if (chip_id == APDS9960_ID_1 || chip_id == APDS9960_ID_2 ||
+               chip_id == APDS9960_ID_3 || chip_id == APDS9960_ID_4) {
+        sensor_type = AMBIENT_LIGHT_SENSOR_APDS9960;
+        LOG_INF("✅ APDS9960 detected (ID: 0x%02X)", chip_id);
+    } else {
+        LOG_ERR("Unsupported ambient light sensor ID: 0x%02X", chip_id);
         return -ENODEV;
     }
-
-    LOG_INF("✅ APDS9960 detected (ID: 0x%02X)", chip_id);
 
     // Disable everything first
     ret = apds9960_write_reg(APDS9960_ENABLE_REG, 0x00);
@@ -132,15 +145,18 @@ static int apds9960_init_als(void) {
     ret = apds9960_write_reg(APDS9960_ATIME_REG, APDS9960_DEFAULT_ATIME);
     if (ret < 0) return ret;
 
-    // Set ALS gain (4x for good indoor sensitivity)
-    ret = apds9960_write_reg(APDS9960_CONTROL_REG, APDS9960_AGAIN_4X);
+    // Both chips use control value 0x01 here: 4x on APDS9960, 8x on APDS9930.
+    uint8_t als_gain = (sensor_type == AMBIENT_LIGHT_SENSOR_APDS9930)
+                           ? APDS9930_AGAIN_8X
+                           : APDS9960_AGAIN_4X;
+    ret = apds9960_write_reg(APDS9960_CONTROL_REG, als_gain);
     if (ret < 0) return ret;
 
     // Enable power and ALS
     ret = apds9960_write_reg(APDS9960_ENABLE_REG, APDS9960_ENABLE_PON | APDS9960_ENABLE_AEN);
     if (ret < 0) return ret;
 
-    LOG_INF("✅ APDS9960 ALS initialized (polling mode)");
+    LOG_INF("✅ Ambient light sensor ALS initialized (polling mode)");
     return 0;
 }
 
@@ -237,7 +253,7 @@ bool brightness_control_is_auto(void) {
 }
 
 static int brightness_control_init(void) {
-    LOG_INF("🌞 Brightness Control: APDS9960 ambient light sensor");
+    LOG_INF("🌞 Brightness Control: APDS9960/APDS9930 ambient light sensor");
 
     // Get I2C device (from device tree)
     i2c_dev = NULL;
@@ -253,10 +269,10 @@ static int brightness_control_init(void) {
         return 0;
     }
 
-    // Initialize APDS9960 for ALS operation
+    // Initialize the detected sensor for ALS operation
     int ret = apds9960_init_als();
     if (ret < 0) {
-        LOG_WRN("APDS9960 init failed - auto brightness disabled");
+        LOG_WRN("Ambient light sensor init failed - auto brightness disabled");
         sensor_available = false;
         return 0;
     }
