@@ -4,6 +4,73 @@
 
 **使用与接入：[GUIDE.md](GUIDE.md) · [其他 ZMK 键盘引用 Dongle](docs/OTHER_KEYBOARD_DONGLE.md) · [主题引用](GUIDE.md#主题引用)**
 
+## Board 与 Shield 信息
+
+Board 定义主控板及其基础硬件，Shield 定义屏幕、键盘或扫描仪等配套功能。
+当前 `kl-touch` 分支的默认构建组合如下，配置入口见 [build.yaml](build.yaml)：
+
+| 项目 | 当前配置 | 说明 |
+| --- | --- | --- |
+| Board | `kblade//zmk` | kblade 主控板的 ZMK 构建目标 |
+| 显示 Shield | `prospector_ms18t` | MS18T 屏幕及配套硬件配置 |
+| 扫描仪 Shield | `scanner_display` | 广播扫描仪显示功能，与显示 Shield 一起使用 |
+| 额外配置 | `ms18-touch.conf` | 当前 MS18T 构建使用的触摸配置；文件名仍为 `ms18-touch.conf` |
+
+`prospector_ms18t scanner_display` 是两个 Shield 的组合，构建时同时传入。
+默认构建入口为 [`touch.sh`](touch.sh)，依赖初始化入口为
+[`touch-update.sh`](touch-update.sh)。对应构建配置为
+`ZMK_CONFIG=config/scanner`、`EXTRA_CONF_FILE=config/ms18-touch.conf`。
+触摸硬件说明见 [MS18](docs/MS18-TOUCH.md) 和 [MS18T](docs/MS18T-TOUCH.md)。
+
+### Board 定义
+
+| Board / 构建目标 | 定义位置 | 用途 |
+| --- | --- | --- |
+| `kblade//zmk` | [hardware/prospector-zmk-module/boards/kblade/](hardware/prospector-zmk-module/boards/kblade/) | nRF52840 主控板；用于当前触摸屏扫描仪及 Prospector 显示硬件 |
+| `nice_nano_k` | [boards/nicekeyboards/nice_nano_k/](boards/nicekeyboards/nice_nano_k/) | nRF52833 主控板，默认硬件修订为 `2.0.0`；供 Corne 左右手及 Dongle 脚本使用 |
+
+### Shield 定义
+
+| Shield | 定义位置 | 用途 |
+| --- | --- | --- |
+| `prospector_ms18t` | [硬件模块 shields](hardware/prospector-zmk-module/boards/shields/) | 当前默认 MS18T 触摸屏硬件 |
+| `prospector_ms18` | 同上 | MS18 硬件版本 |
+| `prospector_ms2` | 同上 | ms2 屏幕硬件；本 README 中的 ms2 主题与原 Dongle 说明使用此配置 |
+| `prospector_ms` | 同上 | MS 硬件版本 |
+| `prospector_e73` | 同上 | E73 硬件版本 |
+| `prospector_scanner` | 同上 | 硬件模块提供的 scanner 配置 |
+| `scanner_display` | [boards/shields/scanner_display/](boards/shields/scanner_display/) | 本仓库扫描仪显示功能；仅定义 1×1 模拟键盘扫描，不接物理按键矩阵 |
+| `corne_left` / `corne_right` | [boards/shields/corne/](boards/shields/corne/) | Corne 左手 / 右手键盘 |
+| `corne_dongle` | [boards/shields/corne/](boards/shields/corne/) | Corne 接收器 |
+| `prospector_theme_field` / `prospector_theme_operator` / `prospector_theme_radii` / `prospector_theme_yads` | [boards/shields/](boards/shields/) | 对应主题的附加 Shield 配置 |
+
+### MS18T 显示与触摸配置
+
+以下信息来自 [`prospector_ms18t.overlay`](hardware/prospector-zmk-module/boards/shields/prospector_ms18t/prospector_ms18t.overlay)，
+引脚按设备树配置值记录，仍需实机验证：
+
+| 项目 | 配置 |
+| --- | --- |
+| 显示控制器 | ST7789V，SPI3，32 MHz |
+| 默认画面 | 280×240 横屏，`x-offset=20`、`y-offset=0`；定义 `BIG_LCD` 时为 320×240、`x-offset=0` |
+| 显示 SPI 时钟 / 数据输出 | SCK：P0.22；MOSI：P0.09 |
+| 背光 | PWM0，P0.15，1 kHz；overlay 中部分旧注释仍写 P1.11，此处以 `NRF_PSEL` 配置值为准 |
+| 触摸控制器 | CST816S，I2C0，地址 `0x15`，总线 100 kHz |
+| 触摸 I2C | SDA：P1.15；SCL：P1.13 |
+| 触摸中断 / 复位 | IRQ：P0.29，低电平有效、上拉；RST：P0.02，低电平有效 |
+
+### 构建组合
+
+| 使用场景 / 脚本 | Board | Shield |
+| --- | --- | --- |
+| 当前 MS18T 触摸屏扫描仪：`touch.sh`、`build.yaml` | `kblade//zmk` | `prospector_ms18t scanner_display` |
+| Corne 左手：`corne-l.sh` | `nice_nano_k` | `corne_left` |
+| Corne 右手：`corne-r.sh` | `nice_nano_k` | `corne_right` |
+| Corne Dongle：`corne-dongle.sh` | `nice_nano_k` | `corne_dongle` |
+| MS2 扫描仪：`scripts/build-ms2-scanner.sh` | `kblade//zmk` | `prospector_ms2 scanner_display` |
+| ms2 Prospector Dongle：`scripts/build-ms2-dya.sh` | `kblade//zmk` | `prospector_ms2 corne_dongle` |
+| ms2 指定主题：`scripts/build-ms2-theme.sh` | `kblade//zmk` | `prospector_ms2 corne_dongle prospector_theme_<主题名>` |
+
 ## 仓库内硬件定义
 
 kblade board 和 ms2 配套模块已固定在 [hardware/prospector-zmk-module/](hardware/prospector-zmk-module/)。
@@ -141,3 +208,6 @@ GitHub Actions 在 `kl-touch` 分支有提交时自动构建，也支持手动�
 ## DYA Devtool Bootloader
 
 Open the bottom-right Devtool panel and click **Bootloader**. This uses the native `cormoran__devtool` RPC and enters the connected device bootloader after a 250ms response grace period. No keymap edit or key selection is required. See [usage and validation](docs/DYA_BOOTLOADER.md).
+
+
+
